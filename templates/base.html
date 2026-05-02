@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Smart Club{% endblock %} — Smart Club Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────────────────── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <i class="bi bi-mortarboard-fill"></i>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">SmartClub</span>
+      <span class="brand-sub">Management System</span>
+    </div>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">{{ session.user[0]|upper if session.user else 'A' }}</div>
+    <div class="user-info">
+      <span class="user-name">{{ session.user|capitalize if session.user else 'Admin' }}</span>
+      <span class="user-role badge-role">{{ session.role|capitalize if session.role else 'Admin' }}</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('members') }}" class="nav-item {% if request.endpoint in ['members','add_member','edit_member'] %}active{% endif %}">
+      <i class="bi bi-people-fill"></i><span>Members</span>
+    </a>
+    <a href="{{ url_for('clubs') }}" class="nav-item {% if request.endpoint in ['clubs','add_club'] %}active{% endif %}">
+      <i class="bi bi-award-fill"></i><span>Clubs</span>
+    </a>
+    <a href="{{ url_for('membership') }}" class="nav-item {% if request.endpoint == 'membership' %}active{% endif %}">
+      <i class="bi bi-diagram-3-fill"></i><span>Membership</span>
+    </a>
+
+    <div class="nav-section-label">Activities</div>
+    <a href="{{ url_for('events') }}" class="nav-item {% if request.endpoint in ['events','add_event'] %}active{% endif %}">
+      <i class="bi bi-calendar-event-fill"></i><span>Events</span>
+    </a>
+    <a href="{{ url_for('attendance') }}" class="nav-item {% if request.endpoint == 'attendance' %}active{% endif %}">
+      <i class="bi bi-clipboard2-check-fill"></i><span>Attendance</span>
+    </a>
+    <a href="{{ url_for('fees') }}" class="nav-item {% if request.endpoint in ['fees','add_fee'] %}active{% endif %}">
+      <i class="bi bi-cash-stack"></i><span>Fees</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="{{ url_for('logout') }}" class="nav-item logout-btn">
+      <i class="bi bi-box-arrow-left"></i><span>Logout</span>
+    </a>
+  </div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────── -->
+<div class="main-wrapper">
+  <!-- Topbar -->
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle">
+      <i class="bi bi-list"></i>
+    </button>
+    <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+    <div class="topbar-right">
+      <span class="topbar-date"><i class="bi bi-calendar3"></i> <span id="topDate"></span></span>
+    </div>
+  </header>
+
+  <!-- Flash Messages -->
+  <div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show flash-msg" role="alert">
+            <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}-fill me-2"></i>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <!-- Page Content -->
+  <main class="page-content">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

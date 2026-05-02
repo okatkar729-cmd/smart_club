@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Clubs{% endblock %}
+{% block page_title %}Clubs Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% if session.role == 'admin' %}
+  <div class="col-lg-4">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-plus-circle-fill me-2 text-accent"></i>Add New Club</h3>
+      </div>
+      <form method="POST" action="{{ url_for('add_club') }}">
+        <div class="mb-3">
+          <label class="form-label-sm">Club Name <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-ctrl" placeholder="e.g. Robotics Club" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">President</label>
+          <input type="text" name="president" class="form-ctrl" placeholder="Club president name">
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Founded Year</label>
+          <input type="number" name="founded_year" class="form-ctrl" placeholder="e.g. 2019" min="1900" max="2099">
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Category</label>
+          <select name="category" class="form-ctrl">
+            <option value="">Select Category</option>
+            <option>Technical</option>
+            <option>Cultural</option>
+            <option>Sports</option>
+            <option>Social</option>
+            <option>Academic</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label-sm">Description</label>
+          <textarea name="description" class="form-ctrl" rows="3" placeholder="Short description…"></textarea>
+        </div>
+        <button type="submit" class="btn-primary-full">
+          <i class="bi bi-plus-circle-fill me-2"></i>Create Club
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-lg-{% if session.role == 'admin' %}8{% else %}12{% endif %}">
+    <div class="row g-3">
+      {% for club in clubs %}
+      <div class="col-md-6">
+        <div class="club-card">
+          <div class="club-card-header">
+            <div class="club-icon" style="background: var(--club-color-{{ loop.index % 6 }})">
+              <i class="bi bi-award-fill"></i>
+            </div>
+            <div class="club-meta">
+              <h4 class="club-name">{{ club.name }}</h4>
+              {% if club.category %}
+              <span class="badge-category">{{ club.category }}</span>
+              {% endif %}
+            </div>
+            {% if session.role == 'admin' %}
+            <a href="{{ url_for('delete_club', club_id=club._id) }}"
+               class="btn-action btn-delete ms-auto"
+               onclick="return confirm('Delete {{ club.name }}?')">
+              <i class="bi bi-trash-fill"></i>
+            </a>
+            {% endif %}
+          </div>
+          <div class="club-card-body">
+            {% if club.president %}
+            <div class="club-info-row">
+              <i class="bi bi-person-fill"></i>
+              <span>{{ club.president }}</span>
+            </div>
+            {% endif %}
+            {% if club.founded_year %}
+            <div class="club-info-row">
+              <i class="bi bi-calendar3"></i>
+              <span>Founded {{ club.founded_year }}</span>
+            </div>
+            {% endif %}
+            <div class="club-info-row">
+              <i class="bi bi-people-fill"></i>
+              <span>{{ club.member_count }} member{{ 's' if club.member_count != 1 else '' }}</span>
+            </div>
+            {% if club.description %}
+            <p class="club-desc">{{ club.description }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <div class="col-12">
+        <div class="empty-state">
+          <i class="bi bi-award"></i>
+          <p>No clubs created yet. Add the first club!</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

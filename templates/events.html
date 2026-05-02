@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block page_title %}Events Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% if session.role == 'admin' %}
+  <div class="col-lg-4">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-calendar-plus-fill me-2 text-accent"></i>Create New Event</h3>
+      </div>
+      <form method="POST" action="{{ url_for('add_event') }}">
+        <div class="mb-3">
+          <label class="form-label-sm">Event Name <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-ctrl" placeholder="e.g. Annual Tech Fest" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Date <span class="text-danger">*</span></label>
+          <input type="date" name="date" class="form-ctrl" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Club <span class="text-danger">*</span></label>
+          <select name="club_id" class="form-ctrl" required>
+            <option value="">Select Club</option>
+            {% for c in clubs %}
+            <option value="{{ c._id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Location</label>
+          <input type="text" name="location" class="form-ctrl" placeholder="e.g. Main Auditorium">
+        </div>
+        <div class="mb-4">
+          <label class="form-label-sm">Description</label>
+          <textarea name="description" class="form-ctrl" rows="3" placeholder="Event details…"></textarea>
+        </div>
+        <button type="submit" class="btn-primary-full">
+          <i class="bi bi-calendar-plus-fill me-2"></i>Create Event
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-lg-{% if session.role == 'admin' %}8{% else %}12{% endif %}">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-calendar-event-fill me-2 text-accent"></i>All Events <span class="count-badge">{{ events|length }}</span></h3>
+        <!-- Filter by club -->
+        <form method="GET" class="d-flex gap-2 ms-auto">
+          <select name="club_id" class="form-ctrl" style="width:180px;font-size:0.82rem;" onchange="this.form.submit()">
+            <option value="">All Clubs</option>
+            {% for c in clubs %}
+            <option value="{{ c._id }}" {% if filter_club == c._id %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Event</th>
+              <th>Date</th>
+              <th>Club</th>
+              <th>Location</th>
+              <th>Attendance</th>
+              <th>Status</th>
+              {% if session.role == 'admin' %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in events %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td>
+                <div class="fw-500">{{ ev.name }}</div>
+                {% if ev.description %}
+                <div class="text-muted" style="font-size:0.78rem;">{{ ev.description[:50] }}{% if ev.description|length > 50 %}…{% endif %}</div>
+                {% endif %}
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-1">
+                  <i class="bi bi-calendar3 text-muted"></i>
+                  <span>{{ ev.date }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-1">
+                  <i class="bi bi-award-fill text-accent" style="font-size:0.8rem;"></i>
+                  {{ ev.club_name }}
+                </div>
+              </td>
+              <td class="text-muted">
+                {% if ev.location %}<i class="bi bi-geo-alt-fill me-1"></i>{{ ev.location }}{% else %}—{% endif %}
+              </td>
+              <td>
+                <span class="badge-count">
+                  <i class="bi bi-people-fill me-1"></i>{{ ev.attendee_count }}
+                </span>
+              </td>
+              <td>
+                {% if ev.date >= today %}
+                <span class="badge-status badge-upcoming">Upcoming</span>
+                {% else %}
+                <span class="badge-status badge-past">Completed</span>
+                {% endif %}
+              </td>
+              {% if session.role == 'admin' %}
+              <td>
+                <div class="action-btns">
+                  <a href="{{ url_for('attendance', event_id=ev._id) }}" class="btn-action btn-view" title="Mark Attendance">
+                    <i class="bi bi-clipboard2-check-fill"></i>
+                  </a>
+                  <a href="{{ url_for('delete_event', event_id=ev._id) }}"
+                     class="btn-action btn-delete"
+                     onclick="return confirm('Delete this event?')">
+                    <i class="bi bi-trash-fill"></i>
+                  </a>
+                </div>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="empty-row"><i class="bi bi-inbox me-2"></i>No events created yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

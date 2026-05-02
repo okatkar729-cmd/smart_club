@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Attendance{% endblock %}
+{% block page_title %}Attendance Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Event Selector -->
+  <div class="col-12">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-clipboard2-check-fill me-2 text-accent"></i>Select Event</h3>
+      </div>
+      <form method="GET" action="{{ url_for('attendance') }}" class="d-flex gap-3 align-items-end flex-wrap">
+        <div class="flex-grow-1">
+          <label class="form-label-sm">Choose Event to Mark Attendance</label>
+          <select name="event_id" class="form-ctrl" onchange="this.form.submit()" required>
+            <option value="">— Select an event —</option>
+            {% for ev in events %}
+            <optgroup label="{{ ev.club_name }}">
+              <option value="{{ ev._id }}" {% if selected_event_id == ev._id %}selected{% endif %}>
+                {{ ev.name }} ({{ ev.date }})
+              </option>
+            </optgroup>
+            {% endfor %}
+          </select>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {% if selected_event %}
+  <!-- Event Info -->
+  <div class="col-12">
+    <div class="event-info-banner">
+      <div class="event-info-icon"><i class="bi bi-calendar-event-fill"></i></div>
+      <div class="event-info-body">
+        <h4>{{ selected_event.name }}</h4>
+        <div class="event-meta-row">
+          <span><i class="bi bi-calendar3 me-1"></i>{{ selected_event.date }}</span>
+          <span><i class="bi bi-award-fill me-1"></i>{{ selected_event.club_name }}</span>
+          {% if selected_event.location %}
+          <span><i class="bi bi-geo-alt-fill me-1"></i>{{ selected_event.location }}</span>
+          {% endif %}
+          <span><i class="bi bi-people-fill me-1"></i>{{ event_members|length }} members</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Attendance Form -->
+  <div class="col-12">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title">
+          <i class="bi bi-person-check-fill me-2 text-accent"></i>
+          Mark Attendance
+        </h3>
+        {% if session.role == 'admin' %}
+        <div class="ms-auto d-flex gap-2">
+          <button type="button" class="btn-sm-outline" id="markAllPresent">
+            <i class="bi bi-check2-all me-1"></i>All Present
+          </button>
+          <button type="button" class="btn-sm-outline" id="markAllAbsent">
+            <i class="bi bi-x-circle me-1"></i>All Absent
+          </button>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if event_members %}
+      <form method="POST" action="{{ url_for('save_attendance') }}">
+        <input type="hidden" name="event_id" value="{{ selected_event_id }}">
+
+        <!-- Stats Bar -->
+        <div class="attendance-stats mb-4">
+          <div class="att-stat att-stat--present">
+            <span id="presentCount">{{ existing.values()|list|select('equalto','Present')|list|length }}</span>
+            <span>Present</span>
+          </div>
+          <div class="att-stat att-stat--absent">
+            <span id="absentCount">{{ existing.values()|list|select('equalto','Absent')|list|length }}</span>
+            <span>Absent</span>
+          </div>
+          <div class="att-stat att-stat--total">
+            <span>{{ event_members|length }}</span>
+            <span>Total</span>
+          </div>
+        </div>
+
+        <div class="attendance-grid">
+          {% for member in event_members %}
+          <input type="hidden" name="member_ids" value="{{ member._id }}">
+          <div class="attendance-row" id="row-{{ member._id }}">
+            <div class="member-cell">
+              <div class="member-avatar">{{ member.name[0]|upper }}</div>
+              <div>
+                <div class="fw-500">{{ member.name }}</div>
+                <div class="text-muted" style="font-size:0.78rem;">{{ member.department or '' }} {{ '• ' + member.year if member.year else '' }}</div>
+              </div>
+            </div>
+            <div class="att-toggle-group">
+              <label class="att-label att-present">
+                <input type="radio" name="status_{{ member._id }}" value="Present"
+                  {% if existing.get(member._id) == 'Present' or (not existing.get(member._id) and loop.index == -1) %}checked{% endif %}
+                  onchange="updateCounts()">
+                <span><i class="bi bi-check-circle-fill"></i> Present</span>
+              </label>
+              <label class="att-label att-absent">
+                <input type="radio" name="status_{{ member._id }}" value="Absent"
+                  {% if existing.get(member._id, 'Absent') == 'Absent' %}checked{% endif %}
+                  onchange="updateCounts()">
+                <span><i class="bi bi-x-circle-fill"></i> Absent</span>
+              </label>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if session.role == 'admin' %}
+        <div class="mt-4">
+          <button type="submit" class="btn-primary-full">
+            <i class="bi bi-floppy-fill me-2"></i>Save Attendance
+          </button>
+        </div>
+        {% endif %}
+      </form>
+      {% else %}
+      <div class="empty-state">
+        <i class="bi bi-people"></i>
+        <p>No members found for this club. Assign members to the club first.</p>
+        <a href="{{ url_for('membership') }}" class="btn-primary-sm mt-2">Assign Members</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="empty-state card-panel" style="min-height:280px;">
+      <i class="bi bi-clipboard2-check" style="font-size:3rem;color:var(--accent);"></i>
+      <p class="mt-3">Select an event above to start marking attendance</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function updateCounts() {
+    let present = document.querySelectorAll('input[value="Present"]:checked').length;
+    let absent  = document.querySelectorAll('input[value="Absent"]:checked').length;
+    document.getElementById('presentCount').textContent = present;
+    document.getElementById('absentCount').textContent  = absent;
+  }
+
+  document.getElementById('markAllPresent')?.addEventListener('click', function() {
+    document.querySelectorAll('input[value="Present"]').forEach(r => r.checked = true);
+    updateCounts();
+  });
+
+  document.getElementById('markAllAbsent')?.addEventListener('click', function() {
+    document.querySelectorAll('input[value="Absent"]').forEach(r => r.checked = true);
+    updateCounts();
+  });
+
+  updateCounts();
+</script>
+{% endblock %}

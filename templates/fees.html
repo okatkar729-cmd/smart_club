@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Fees{% endblock %}
+{% block page_title %}Fees Management{% endblock %}
+
+{% block content %}
+<!-- Fee Summary Cards -->
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="stat-card stat-card--green" style="height:auto;padding:1.25rem 1.5rem;">
+      <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">₹{{ "{:,.0f}".format(total_paid) }}</div>
+        <div class="stat-label">Total Collected</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="stat-card stat-card--red" style="height:auto;padding:1.25rem 1.5rem;">
+      <div class="stat-icon"><i class="bi bi-clock-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">₹{{ "{:,.0f}".format(total_unpaid) }}</div>
+        <div class="stat-label">Total Pending</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% if session.role == 'admin' %}
+  <div class="col-lg-4">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-cash-coin me-2 text-accent"></i>Add Fee Record</h3>
+      </div>
+      <form method="POST" action="{{ url_for('add_fee') }}">
+        <div class="mb-3">
+          <label class="form-label-sm">Member <span class="text-danger">*</span></label>
+          <select name="member_id" class="form-ctrl" required>
+            <option value="">Select Member</option>
+            {% for m in members %}
+            <option value="{{ m._id }}">{{ m.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Club</label>
+          <select name="club_id" class="form-ctrl">
+            <option value="">Select Club</option>
+            {% for c in clubs %}
+            <option value="{{ c._id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Fee Type</label>
+          <select name="fee_type" class="form-ctrl">
+            <option value="Membership Fee">Membership Fee</option>
+            <option value="Event Fee">Event Fee</option>
+            <option value="Annual Fee">Annual Fee</option>
+            <option value="Workshop Fee">Workshop Fee</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Amount (₹) <span class="text-danger">*</span></label>
+          <input type="number" name="amount" class="form-ctrl" placeholder="e.g. 500" min="0" step="0.01" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Due Date</label>
+          <input type="date" name="due_date" class="form-ctrl">
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Status</label>
+          <div class="d-flex gap-3">
+            <label class="radio-option">
+              <input type="radio" name="status" value="Unpaid" checked> Unpaid
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="status" value="Paid"> Paid
+            </label>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="form-label-sm">Notes</label>
+          <input type="text" name="notes" class="form-ctrl" placeholder="Optional notes…">
+        </div>
+        <button type="submit" class="btn-primary-full">
+          <i class="bi bi-plus-circle-fill me-2"></i>Add Fee Record
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-lg-{% if session.role == 'admin' %}8{% else %}12{% endif %}">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-receipt me-2 text-accent"></i>Fee Records <span class="count-badge">{{ fees|length }}</span></h3>
+      </div>
+
+      <!-- Filters -->
+      <form method="GET" action="{{ url_for('fees') }}" class="filter-bar mb-4">
+        <select name="status" class="form-ctrl filter-select" onchange="this.form.submit()">
+          <option value="">All Status</option>
+          <option value="Paid"   {% if filter_status == 'Paid'   %}selected{% endif %}>Paid</option>
+          <option value="Unpaid" {% if filter_status == 'Unpaid' %}selected{% endif %}>Unpaid</option>
+        </select>
+        <select name="member_id" class="form-ctrl filter-select" onchange="this.form.submit()">
+          <option value="">All Members</option>
+          {% for m in members %}
+          <option value="{{ m._id }}" {% if filter_member == m._id %}selected{% endif %}>{{ m.name }}</option>
+          {% endfor %}
+        </select>
+        {% if filter_status or filter_member %}
+        <a href="{{ url_for('fees') }}" class="btn-clear"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Member</th>
+              <th>Club</th>
+              <th>Type</th>
+              <th>Amount</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              {% if session.role == 'admin' %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in fees %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td>
+                <div class="member-cell">
+                  <div class="member-avatar">{{ f.member_name[0]|upper }}</div>
+                  <span class="fw-500">{{ f.member_name }}</span>
+                </div>
+              </td>
+              <td>{{ f.club_name }}</td>
+              <td><span class="badge-fee-type">{{ f.fee_type }}</span></td>
+              <td class="fw-600">₹{{ "{:,.0f}".format(f.amount) }}</td>
+              <td class="text-muted">{{ f.due_date or '—' }}</td>
+              <td>
+                {% if f.status == 'Paid' %}
+                <span class="badge-status badge-paid"><i class="bi bi-check-circle-fill me-1"></i>Paid</span>
+                {% else %}
+                <span class="badge-status badge-unpaid"><i class="bi bi-clock-fill me-1"></i>Unpaid</span>
+                {% endif %}
+              </td>
+              {% if session.role == 'admin' %}
+              <td>
+                <div class="action-btns">
+                  {% if f.status == 'Unpaid' %}
+                  <form method="POST" action="{{ url_for('update_fee_status', fee_id=f._id) }}" style="display:inline;">
+                    <input type="hidden" name="status" value="Paid">
+                    <button type="submit" class="btn-action btn-view" title="Mark as Paid">
+                      <i class="bi bi-check2-circle"></i>
+                    </button>
+                  </form>
+                  {% else %}
+                  <form method="POST" action="{{ url_for('update_fee_status', fee_id=f._id) }}" style="display:inline;">
+                    <input type="hidden" name="status" value="Unpaid">
+                    <button type="submit" class="btn-action btn-edit" title="Mark as Unpaid">
+                      <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                  </form>
+                  {% endif %}
+                  <a href="{{ url_for('delete_fee', fee_id=f._id) }}"
+                     class="btn-action btn-delete"
+                     onclick="return confirm('Delete this fee record?')">
+                    <i class="bi bi-trash-fill"></i>
+                  </a>
+                </div>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="empty-row"><i class="bi bi-inbox me-2"></i>No fee records found</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

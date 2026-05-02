@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Members{% endblock %}
+{% block page_title %}Members Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Add Member Form -->
+  {% if session.role == 'admin' %}
+  <div class="col-lg-4">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-person-plus-fill me-2 text-accent"></i>Add New Member</h3>
+      </div>
+      <form method="POST" action="{{ url_for('add_member') }}">
+        <div class="mb-3">
+          <label class="form-label-sm">Full Name <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-ctrl" placeholder="e.g. Arjun Sharma" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Department <span class="text-danger">*</span></label>
+          <input type="text" name="department" class="form-ctrl" placeholder="e.g. Computer Science" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Year</label>
+          <select name="year" class="form-ctrl">
+            <option value="">Select Year</option>
+            <option value="1st Year">1st Year</option>
+            <option value="2nd Year">2nd Year</option>
+            <option value="3rd Year">3rd Year</option>
+            <option value="4th Year">4th Year</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Email <span class="text-danger">*</span></label>
+          <input type="email" name="email" class="form-ctrl" placeholder="student@college.edu" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label-sm">Phone</label>
+          <input type="text" name="phone" class="form-ctrl" placeholder="+91 XXXXX XXXXX">
+        </div>
+        <button type="submit" class="btn-primary-full">
+          <i class="bi bi-plus-circle-fill me-2"></i>Add Member
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Members Table -->
+  <div class="col-lg-{% if session.role == 'admin' %}8{% else %}12{% endif %}">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-people-fill me-2 text-accent"></i>All Members <span class="count-badge">{{ members|length }}</span></h3>
+      </div>
+
+      <!-- Search/Filter Bar -->
+      <form method="GET" action="{{ url_for('members') }}" class="filter-bar mb-4">
+        <div class="input-icon-wrap flex-grow-1">
+          <i class="bi bi-search input-icon"></i>
+          <input type="text" name="search" class="form-ctrl" placeholder="Search by name or email…" value="{{ search }}">
+        </div>
+        <select name="dept" class="form-ctrl filter-select">
+          <option value="">All Departments</option>
+          {% for d in departments %}
+          <option value="{{ d }}" {% if dept == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn-filter">
+          <i class="bi bi-funnel-fill"></i>
+        </button>
+        {% if search or dept %}
+        <a href="{{ url_for('members') }}" class="btn-clear"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </form>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Member</th>
+              <th>Department</th>
+              <th>Year</th>
+              <th>Email</th>
+              <th>Phone</th>
+              {% if session.role == 'admin' %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in members %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td>
+                <div class="member-cell">
+                  <div class="member-avatar" style="background: var(--avatar-color-{{ loop.index % 6 }})">{{ m.name[0]|upper }}</div>
+                  <div>
+                    <div class="fw-500">{{ m.name }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="badge-dept">{{ m.department or '—' }}</span></td>
+              <td>{{ m.year or '—' }}</td>
+              <td><a href="mailto:{{ m.email }}" class="link-subtle">{{ m.email }}</a></td>
+              <td class="text-muted">{{ m.phone or '—' }}</td>
+              {% if session.role == 'admin' %}
+              <td>
+                <div class="action-btns">
+                  <button class="btn-action btn-edit" data-bs-toggle="modal" data-bs-target="#editModal{{ m._id }}">
+                    <i class="bi bi-pencil-fill"></i>
+                  </button>
+                  <a href="{{ url_for('delete_member', member_id=m._id) }}"
+                     class="btn-action btn-delete"
+                     onclick="return confirm('Delete {{ m.name }}?')">
+                    <i class="bi bi-trash-fill"></i>
+                  </a>
+                </div>
+              </td>
+              {% endif %}
+            </tr>
+
+            <!-- Edit Modal -->
+            {% if session.role == 'admin' %}
+            <div class="modal fade" id="editModal{{ m._id }}" tabindex="-1">
+              <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content modal-dark">
+                  <div class="modal-header border-0">
+                    <h5 class="modal-title">Edit Member</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                  </div>
+                  <form method="POST" action="{{ url_for('edit_member', member_id=m._id) }}">
+                    <div class="modal-body">
+                      <div class="mb-3">
+                        <label class="form-label-sm">Full Name</label>
+                        <input type="text" name="name" class="form-ctrl" value="{{ m.name }}" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label-sm">Department</label>
+                        <input type="text" name="department" class="form-ctrl" value="{{ m.department or '' }}">
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label-sm">Year</label>
+                        <select name="year" class="form-ctrl">
+                          <option value="">Select Year</option>
+                          {% for yr in ['1st Year','2nd Year','3rd Year','4th Year'] %}
+                          <option value="{{ yr }}" {% if m.year == yr %}selected{% endif %}>{{ yr }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label-sm">Email</label>
+                        <input type="email" name="email" class="form-ctrl" value="{{ m.email }}" required>
+                      </div>
+                      <div class="mb-3">
+                        <label class="form-label-sm">Phone</label>
+                        <input type="text" name="phone" class="form-ctrl" value="{{ m.phone or '' }}">
+                      </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                      <button type="button" class="btn-secondary-sm" data-bs-dismiss="modal">Cancel</button>
+                      <button type="submit" class="btn-primary-sm">Save Changes</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+            {% endif %}
+            {% else %}
+            <tr><td colspan="7" class="empty-row"><i class="bi bi-inbox me-2"></i>No members found</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

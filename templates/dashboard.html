@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stat Cards -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card stat-card--blue">
+      <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_members }}</div>
+        <div class="stat-label">Total Members</div>
+      </div>
+      <div class="stat-trend"><i class="bi bi-arrow-up-right"></i></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card stat-card--teal">
+      <div class="stat-icon"><i class="bi bi-award-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_clubs }}</div>
+        <div class="stat-label">Active Clubs</div>
+      </div>
+      <div class="stat-trend"><i class="bi bi-arrow-up-right"></i></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card stat-card--violet">
+      <div class="stat-icon"><i class="bi bi-calendar-event-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ total_events }}</div>
+        <div class="stat-label">Total Events</div>
+      </div>
+      <div class="stat-trend"><i class="bi bi-arrow-up-right"></i></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-6">
+    <div class="stat-card stat-card--amber">
+      <div class="stat-icon"><i class="bi bi-calendar-check-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ upcoming }}</div>
+        <div class="stat-label">Upcoming Events</div>
+      </div>
+      <div class="stat-trend"><i class="bi bi-clock"></i></div>
+    </div>
+  </div>
+</div>
+
+<!-- Fee Summary -->
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="stat-card stat-card--green" style="height:auto;padding:1.25rem 1.5rem;">
+      <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">₹{{ "{:,.0f}".format(total_fees_collected) }}</div>
+        <div class="stat-label">Fees Collected</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="stat-card stat-card--red" style="height:auto;padding:1.25rem 1.5rem;">
+      <div class="stat-icon"><i class="bi bi-exclamation-circle-fill"></i></div>
+      <div class="stat-body">
+        <div class="stat-value">{{ unpaid_count }}</div>
+        <div class="stat-label">Unpaid Fee Records</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-people-fill me-2 text-accent"></i>Recent Members</h3>
+        <a href="{{ url_for('members') }}" class="btn-panel-link">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Department</th>
+              <th>Year</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in recent_members %}
+            <tr>
+              <td>
+                <div class="member-cell">
+                  <div class="member-avatar">{{ m.name[0]|upper }}</div>
+                  <span>{{ m.name }}</span>
+                </div>
+              </td>
+              <td><span class="badge-dept">{{ m.department or '—' }}</span></td>
+              <td>{{ m.year or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="empty-row">No members yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-calendar-event-fill me-2 text-accent"></i>Recent Events</h3>
+        <a href="{{ url_for('events') }}" class="btn-panel-link">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ev in recent_events %}
+            <tr>
+              <td><span class="fw-500">{{ ev.name }}</span></td>
+              <td><i class="bi bi-calendar3 me-1 text-muted"></i>{{ ev.date }}</td>
+              <td><span data-event-date="{{ ev.date }}"></span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="empty-row">No events yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row g-3 mt-2">
+  <div class="col-12">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-lightning-fill me-2 text-accent"></i>Quick Actions</h3>
+      </div>
+      <div class="quick-actions">
+        <a href="{{ url_for('members') }}" class="quick-action-btn">
+          <i class="bi bi-person-plus-fill"></i>
+          <span>Add Member</span>
+        </a>
+        <a href="{{ url_for('clubs') }}" class="quick-action-btn">
+          <i class="bi bi-plus-circle-fill"></i>
+          <span>Add Club</span>
+        </a>
+        <a href="{{ url_for('events') }}" class="quick-action-btn">
+          <i class="bi bi-calendar-plus-fill"></i>
+          <span>Create Event</span>
+        </a>
+        <a href="{{ url_for('attendance') }}" class="quick-action-btn">
+          <i class="bi bi-clipboard2-check-fill"></i>
+          <span>Mark Attendance</span>
+        </a>
+        <a href="{{ url_for('fees') }}" class="quick-action-btn">
+          <i class="bi bi-cash-coin"></i>
+          <span>Record Fee</span>
+        </a>
+        <a href="{{ url_for('membership') }}" class="quick-action-btn">
+          <i class="bi bi-diagram-3-fill"></i>
+          <span>Assign Member</span>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Pass today's date to template (Jinja can't do date.today easily without context)
+  document.addEventListener('DOMContentLoaded', function() {
+    const today = new Date().toISOString().split('T')[0];
+    document.querySelectorAll('[data-date]').forEach(el => {
+      el.textContent = el.dataset.date >= today ? 'Upcoming' : 'Past';
+    });
+  });
+</script>
+{% endblock %}

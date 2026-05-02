@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Membership{% endblock %}
+{% block page_title %}Membership Assignment{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% if session.role == 'admin' %}
+  <div class="col-lg-4">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-diagram-3-fill me-2 text-accent"></i>Assign Member to Club</h3>
+      </div>
+      <form method="POST" action="{{ url_for('assign_membership') }}">
+        <div class="mb-3">
+          <label class="form-label-sm">Member <span class="text-danger">*</span></label>
+          <select name="member_id" class="form-ctrl" required>
+            <option value="">Select Member</option>
+            {% for m in members %}
+            <option value="{{ m._id }}">{{ m.name }} ({{ m.department or 'N/A' }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label-sm">Club <span class="text-danger">*</span></label>
+          <select name="club_id" class="form-ctrl" required>
+            <option value="">Select Club</option>
+            {% for c in clubs %}
+            <option value="{{ c._id }}">{{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-4">
+          <label class="form-label-sm">Role</label>
+          <select name="role" class="form-ctrl">
+            <option value="Member">Member</option>
+            <option value="Vice President">Vice President</option>
+            <option value="Secretary">Secretary</option>
+            <option value="Treasurer">Treasurer</option>
+            <option value="Event Coordinator">Event Coordinator</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary-full">
+          <i class="bi bi-link-45deg me-2"></i>Assign Membership
+        </button>
+      </form>
+    </div>
+
+    <!-- Schema Info Box -->
+    <div class="card-panel mt-4">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-info-circle-fill me-2 text-accent"></i>Schema Info</h3>
+      </div>
+      <div class="schema-box">
+        <div class="schema-entity">Members</div>
+        <div class="schema-arrow">⟷ M:N ⟷</div>
+        <div class="schema-entity">Clubs</div>
+        <div class="schema-note">via Membership collection</div>
+      </div>
+      <p class="text-muted mt-2" style="font-size:0.8rem;">
+        One member can join multiple clubs, and one club can have multiple members — a many-to-many relationship.
+      </p>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="col-lg-{% if session.role == 'admin' %}8{% else %}12{% endif %}">
+    <div class="card-panel">
+      <div class="panel-header">
+        <h3 class="panel-title"><i class="bi bi-table me-2 text-accent"></i>Membership Records <span class="count-badge">{{ memberships|length }}</span></h3>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Member</th>
+              <th>Department</th>
+              <th>Club</th>
+              <th>Role</th>
+              <th>Joined</th>
+              {% if session.role == 'admin' %}<th>Actions</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in memberships %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td>
+                <div class="member-cell">
+                  <div class="member-avatar">{{ m.member_name[0]|upper }}</div>
+                  <span class="fw-500">{{ m.member_name }}</span>
+                </div>
+              </td>
+              <td><span class="badge-dept">{{ m.department or '—' }}</span></td>
+              <td>
+                <div class="d-flex align-items-center gap-2">
+                  <i class="bi bi-award-fill text-accent" style="font-size:0.9rem;"></i>
+                  {{ m.club_name }}
+                </div>
+              </td>
+              <td><span class="badge-role-sm">{{ m.role }}</span></td>
+              <td class="text-muted" style="font-size:0.82rem;">
+                {% if m.joined_at %}
+                  {{ m.joined_at.strftime('%d %b %Y') if m.joined_at is not string else m.joined_at[:10] }}
+                {% else %}—{% endif %}
+              </td>
+              {% if session.role == 'admin' %}
+              <td>
+                <a href="{{ url_for('remove_membership', mem_id=m._id) }}"
+                   class="btn-action btn-delete"
+                   onclick="return confirm('Remove this membership?')">
+                  <i class="bi bi-x-circle-fill"></i>
+                </a>
+              </td>
+              {% endif %}
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="empty-row"><i class="bi bi-inbox me-2"></i>No memberships assigned yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
